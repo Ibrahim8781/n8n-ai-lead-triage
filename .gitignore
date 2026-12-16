@@ -1,0 +1,4 @@
+.env
+n8n-lead-triage-SPEC.md
+node_modules/
+__pycache__/

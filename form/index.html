@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Lead Triage – demo form</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; margin-bottom: .2rem; }
+  p.note { color: #888; font-size: .85rem; margin-top: 0; }
+  label { display: block; margin-top: .9rem; font-weight: 600; font-size: .9rem; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; margin-top: .25rem; }
+  textarea { min-height: 7rem; }
+  button { margin-top: 1.2rem; padding: .6rem 1.2rem; font: inherit; cursor: pointer; }
+  pre { background: rgba(128,128,128,.15); padding: .8rem; overflow: auto; white-space: pre-wrap; min-height: 2rem; }
+  hr { margin: 1.6rem 0; border: 0; border-top: 1px solid rgba(128,128,128,.4); }
+  .samples button { margin: .3rem .3rem 0 0; padding: .3rem .6rem; font-size: .8rem; }
+</style>
+</head>
+<body>
+<h1>AI Lead Triage – demo form</h1>
+<p class="note">Demo only. Use fake data. The webhook secret is typed here and never stored in this file or in the browser.</p>
+
+<form id="f">
+  <label>Webhook URL
+    <input id="url" value="http://localhost:5678/webhook/lead" required>
+  </label>
+  <label>Webhook secret
+    <input id="secret" type="password" autocomplete="off" required>
+  </label>
+  <hr>
+  <div class="samples">Fill with a sample:
+    <button type="button" data-s="hot">Hot lead</button>
+    <button type="button" data-s="cold">Vague lead</button>
+    <button type="button" data-s="noemail">No email (400)</button>
+  </div>
+  <label>Name <input id="name"></label>
+  <label>Email <input id="email"></label>
+  <label>Company <input id="company"></label>
+  <label>Message <textarea id="message"></textarea></label>
+  <button type="submit">Send lead</button>
+</form>
+
+<h2 style="font-size:1rem;margin-top:1.5rem">Response</h2>
+<pre id="out">(nothing sent yet)</pre>
+
+<script>
+const samples = {
+  hot: { name: "Sara Khan", email: "sara@acme-logistics.example", company: "Acme Logistics",
+         message: "We are the ops team at Acme Logistics. We have a budget of around $5,000 and want to automate lead handling before the end of January. Can we book a demo this week?" },
+  cold: { name: "J", email: "john.doe.test@gmail.com", company: "", message: "hi do you guys do stuff? send info" },
+  noemail: { name: "Test Person", email: "", company: "Acme Ltd", message: "Hi, I would like a quote for your service." }
+};
+document.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => {
+  const s = samples[b.dataset.s];
+  for (const k of Object.keys(s)) document.getElementById(k).value = s[k];
+}));
+
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const out = document.getElementById("out");
+  out.textContent = "Sending… (the AI step takes a few seconds)";
+  const body = {
+    name: document.getElementById("name").value,
+    email: document.getElementById("email").value,
+    company: document.getElementById("company").value,
+    message: document.getElementById("message").value,
+    source: "demo_form"
+  };
+  try {
+    const res = await fetch(document.getElementById("url").value, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Webhook-Secret": document.getElementById("secret").value },
+      body: JSON.stringify(body)
+    });
+    const text = await res.text();
+    out.textContent = "HTTP " + res.status + "\n" + text;
+  } catch (err) {
+    out.textContent = "Request failed: " + err.message +
+      "\n\nIf this says 'Failed to fetch', the webhook's Allowed Origins (CORS) setting probably doesn't include this page's address.";
+  }
+});
+</script>
+</body>
+</html>
